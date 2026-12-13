@@ -274,7 +274,14 @@
       });
 
       // Quiz state & API integration
-      const API_BASE_URL = "https://witup.eu.pythonanywhere.com/qbank";
+      const IS_LOCAL_ENV =
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname === "localhost" ||
+        window.location.protocol === "file:";
+      const API_BASE_URL = IS_LOCAL_ENV
+        ? "http://127.0.0.1:8000/qbank"
+        : "https://witup.eu.pythonanywhere.com/qbank";
+      const API_ORIGIN = new URL(API_BASE_URL).origin;
       const OPTION_LABELS = ["A", "B", "C", "D"];
 
       const quizState = {
@@ -335,6 +342,15 @@
           opt.value = item.slug;
           opt.textContent = item.name;
           selectEl.appendChild(opt);
+        });
+      }
+
+      function resolveMediaUrls(container) {
+        container.querySelectorAll("img[src]").forEach((img) => {
+          const src = img.getAttribute("src");
+          if (src && src.startsWith("/")) {
+            img.src = `${API_ORIGIN}${src}`;
+          }
         });
       }
 
@@ -407,8 +423,7 @@
           await loadSubjects(quizEls.examSelect.value);
         } catch (error) {
           showEmptyState("Could not connect to API.");
-          quizEls.statusBar.textContent =
-            "Start Django server at http://127.0.0.1:8000 and reload.";
+          quizEls.statusBar.textContent = `Could not reach ${API_BASE_URL}.`;
         }
       }
 
@@ -590,6 +605,11 @@
           item.appendChild(btn);
           quizEls.optionsList.appendChild(item);
         });
+
+        resolveMediaUrls(quizEls.questionText);
+        resolveMediaUrls(quizEls.optionsList);
+        resolveMediaUrls(quizEls.correctAnswerText);
+        resolveMediaUrls(quizEls.solutionText);
 
         typesetMath([
           quizEls.questionText,
