@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Witup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [
+            ["$", "$"],
+            ["\\(", "\\)"],
+          ],
+          displayMath: [
+            ["$$", "$$"],
+            ["\\[", "\\]"],
+          ],
+        },
+        startup: {
+          typeset: false,
+          pageReady: () => {
+            return window.MathJax.startup.defaultPageReady().then(() => {
+              const quizBox = document.querySelector(".quiz-container");
+              if (quizBox) {
+                return window.MathJax.typesetPromise([quizBox]);
+              }
+            });
+          },
+        },
+      };
+    </script>
+    <script
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    ></script>
+    <script 
+      async 
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1517328196112482"
+      crossorigin="anonymous"
+    ></script>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="navbar-inner">
+        <a href="#" class="brand" aria-label="Witup home">
+          <img
+            src="assets/logo.svg"
+            alt=""
+            class="brand-logo"
+            width="31"
+            height="30"
+          />
+          <img
+            src="assets/wordmark.svg"
+            alt="Witup"
+            class="brand-wordmark"
+            width="81"
+            height="35"
+          />
+        </a>
+
+        <div class="nav-dropdown">
+          <button
+            type="button"
+            class="nav-toggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-controls="nav-dropdown-menu"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+
+          <nav
+            id="nav-dropdown-menu"
+            class="dropdown-box"
+            aria-label="Primary"
+          >
+            <a href="#" class="dropdown-item" aria-current="page">Homepage</a>
+            <a href="#about" class="dropdown-item">About Us</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <h1 class="hero-cursive">Practise JEE Maths.</h1>
+
+      <section class="quiz-container" aria-labelledby="quizHeading">
+        <h2 id="quizHeading" class="sr-only">Practice Quiz</h2>
+
+        <!-- Exam, Subject, and Chapter Selectors -->
+        <form class="filters-bar" id="filtersForm" aria-label="Question filters">
+          <div class="filter-group">
+            <label for="examSelect">Exam</label>
+            <select id="examSelect" name="exam">
+              <option value="">Loading...</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="subjectSelect">Subject</label>
+            <select id="subjectSelect" name="subject">
+              <option value="">Loading...</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="chapterSelect">Chapter</label>
+            <select id="chapterSelect" name="chapter">
+              <option value="">Loading...</option>
+            </select>
+          </div>
+        </form>
+
+        <!-- Question & 4 Options -->
+        <article class="question-section" aria-live="polite">
+          <div class="question-text" id="questionText">Loading question...</div>
+
+          <ol class="options-list" id="optionsList" aria-labelledby="questionText">
+            <!-- Options are injected dynamically via JS -->
+          </ol>
+
+          <!-- Answer & Solution Toggle + Panel -->
+          <div class="solution-actions">
+            <button
+              type="button"
+              id="toggleSolutionBtn"
+              class="btn-secondary"
+              aria-expanded="false"
+              aria-controls="solutionPanel"
+            >
+              Show Answer &amp; Solution
+            </button>
+          </div>
+
+          <section
+            id="solutionPanel"
+            class="solution-panel"
+            aria-labelledby="solutionHeading"
+            hidden
+          >
+            <h4 id="solutionHeading" class="solution-title">
+              Answer &amp; Solution
+            </h4>
+            <p class="solution-answer">
+              <strong>Correct Answer:</strong>
+              <span id="correctAnswerText"></span>
+            </p>
+            <div id="solutionText" class="solution-body"></div>
+          </section>
+        </article>
+
+        <!-- Indicator, Jump Box, and Next Button -->
+        <footer class="controls-bar">
+          <p class="question-indicator" id="questionIndicator">
+            Question 1 of 1
+          </p>
+
+          <nav class="navigation-actions" aria-label="Question navigation">
+            <form
+              class="jump-box"
+              id="jumpForm"
+              aria-label="Jump directly to a question number"
+            >
+              <label for="jumpInput" class="jump-label">Jump to</label>
+              <input
+                type="number"
+                id="jumpInput"
+                name="questionNumber"
+                min="1"
+                inputmode="numeric"
+                placeholder="1–1"
+                aria-describedby="questionIndicator"
+              />
+              <button
+                type="submit"
+                class="jump-submit"
+                aria-label="Jump to entered question number"
+              >
+                Go &rarr;
+              </button>
+            </form>
+
+            <div class="prev-next-group">
+              <button
+                type="button"
+                id="prevBtn"
+                class="btn-secondary"
+                aria-label="Previous question"
+              >
+                &larr; Prev
+              </button>
+
+              <button
+                type="button"
+                id="nextBtn"
+                class="btn-primary"
+                aria-label="Next question"
+              >
+                Next &rarr;
+              </button>
+            </div>
+          </nav>
+        </footer>
+
+        <p
+          class="status-bar"
+          id="statusBar"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+    </main>
+
+    <div id="feedbackOverlay" class="feedback-overlay" aria-hidden="true"></div>
+
+    <script>
+      const dropdown = document.querySelector(".nav-dropdown");
+      const toggle = dropdown.querySelector(".nav-toggle");
+      const menu = document.getElementById("nav-dropdown-menu");
+      const items = menu.querySelectorAll(".dropdown-item");
+
+      function setMenuOpen(open) {
+        menu.classList.toggle("is-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      }
+
+      toggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setMenuOpen(!menu.classList.contains("is-open"));
+      });
+
+      items.forEach((item) => {
+        item.addEventListener("click", () => {
+          items.forEach((el) => el.removeAttribute("aria-current"));
+          item.setAttribute("aria-current", "page");
+          setMenuOpen(false);
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!dropdown.contains(event.target)) {
+          setMenuOpen(false);
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && menu.classList.contains("is-open")) {
+          setMenuOpen(false);
+          toggle.focus();
+        }
+      });
+
+      // Quiz state & API integration
+      const API_BASE_URL = "http://127.0.0.1:8000/qbank";
+      const OPTION_LABELS = ["A", "B", "C", "D"];
+
+      const quizState = {
+        chaptersMeta: {},
+        totalQuestions: 0,
+        currentQno: 1,
+        cache: {},
+        selections: {},
+      };
+
+      const quizEls = {
+        examSelect: document.getElementById("examSelect"),
+        subjectSelect: document.getElementById("subjectSelect"),
+        chapterSelect: document.getElementById("chapterSelect"),
+        questionText: document.getElementById("questionText"),
+        optionsList: document.getElementById("optionsList"),
+        toggleSolutionBtn: document.getElementById("toggleSolutionBtn"),
+        solutionPanel: document.getElementById("solutionPanel"),
+        correctAnswerText: document.getElementById("correctAnswerText"),
+        solutionText: document.getElementById("solutionText"),
+        questionIndicator: document.getElementById("questionIndicator"),
+        jumpForm: document.getElementById("jumpForm"),
+        jumpInput: document.getElementById("jumpInput"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        statusBar: document.getElementById("statusBar"),
+        feedbackOverlay: document.getElementById("feedbackOverlay"),
+      };
+
+      async function fetchJson(path, params = {}) {
+        const url = new URL(`${API_BASE_URL}${path}`);
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== "") {
+            url.searchParams.set(key, String(value));
+          }
+        });
+        const response = await fetch(url.toString());
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        return response.json();
+      }
+
+      function populateSelect(selectEl, items, emptyLabel) {
+        selectEl.innerHTML = "";
+        if (!items.length) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = emptyLabel;
+          selectEl.appendChild(opt);
+          selectEl.disabled = true;
+          return;
+        }
+
+        selectEl.disabled = false;
+        items.forEach((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.slug;
+          opt.textContent = item.name;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      function typesetMath(elements) {
+        if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+          window.MathJax.typesetClear?.(elements);
+          window.MathJax.typesetPromise(elements).catch(() => {});
+        }
+      }
+
+      function clearFeedbackAnimation() {
+        quizEls.feedbackOverlay.className = "feedback-overlay";
+        quizEls.feedbackOverlay.innerHTML = "";
+      }
+
+      function triggerFeedbackAnimation(isCorrect) {
+        clearFeedbackAnimation();
+        // Force reflow so rapid consecutive triggers restart cleanly
+        void quizEls.feedbackOverlay.offsetWidth;
+
+        const variant = isCorrect ? "is-correct" : "is-wrong";
+        const iconMarkup = isCorrect
+          ? `<svg class="feedback-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+               <circle class="feedback-circle" cx="32" cy="32" r="28" />
+               <path class="feedback-path" d="M19 33.5L28 42.5L46 22.5" />
+             </svg>`
+          : `<svg class="feedback-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+               <circle class="feedback-circle" cx="32" cy="32" r="28" />
+               <path class="feedback-path" d="M22 22L42 42M42 22L22 42" />
+             </svg>`;
+
+        quizEls.feedbackOverlay.innerHTML = iconMarkup;
+        quizEls.feedbackOverlay.classList.add("is-active", variant);
+      }
+
+      quizEls.feedbackOverlay.addEventListener("animationend", (event) => {
+        if (event.target === quizEls.feedbackOverlay) {
+          clearFeedbackAnimation();
+        }
+      });
+
+      function showEmptyState(message) {
+        quizEls.questionText.textContent = message;
+        quizEls.optionsList.innerHTML = "";
+        quizEls.optionsList.classList.remove("has-image-options");
+        quizEls.questionIndicator.textContent = "Question 0 of 0";
+        quizEls.jumpInput.value = "";
+        quizEls.jumpInput.placeholder = "0";
+        quizEls.jumpInput.disabled = true;
+        quizEls.solutionPanel.hidden = true;
+        quizEls.toggleSolutionBtn.disabled = true;
+        quizEls.prevBtn.disabled = true;
+        quizEls.nextBtn.disabled = true;
+      }
+
+      function getQuestionKey(qno) {
+        return `${quizEls.examSelect.value}:${quizEls.subjectSelect.value}:${quizEls.chapterSelect.value}:${qno}`;
+      }
+
+      async function loadExams() {
+        quizEls.statusBar.textContent = "Loading exams...";
+        try {
+          const exams = await fetchJson("/exams");
+          populateSelect(quizEls.examSelect, exams, "No exams");
+          if (!exams.length) {
+            showEmptyState("No exams available.");
+            quizEls.statusBar.textContent = "";
+            return;
+          }
+          await loadSubjects(quizEls.examSelect.value);
+        } catch (error) {
+          showEmptyState("Could not connect to API.");
+          quizEls.statusBar.textContent =
+            "Start Django server at http://127.0.0.1:8000 and reload.";
+        }
+      }
+
+      async function loadSubjects(examSlug) {
+        if (!examSlug) {
+          populateSelect(quizEls.subjectSelect, [], "No subjects");
+          populateSelect(quizEls.chapterSelect, [], "No chapters");
+          showEmptyState("No subjects available.");
+          return;
+        }
+
+        quizEls.statusBar.textContent = "Loading subjects...";
+        try {
+          const subjects = await fetchJson("/subjects", { exam: examSlug });
+          populateSelect(quizEls.subjectSelect, subjects, "No subjects");
+          if (!subjects.length) {
+            populateSelect(quizEls.chapterSelect, [], "No chapters");
+            showEmptyState("No subjects available for this exam.");
+            quizEls.statusBar.textContent = "";
+            return;
+          }
+          await loadChapters(examSlug, quizEls.subjectSelect.value);
+        } catch (error) {
+          showEmptyState("Could not load subjects.");
+          quizEls.statusBar.textContent = "Failed to fetch subjects.";
+        }
+      }
+
+      async function loadChapters(examSlug, subjectSlug) {
+        if (!examSlug || !subjectSlug) {
+          populateSelect(quizEls.chapterSelect, [], "No chapters");
+          showEmptyState("No chapters available.");
+          return;
+        }
+
+        quizEls.statusBar.textContent = "Loading chapters...";
+        try {
+          const chapters = await fetchJson("/chapters", {
+            exam: examSlug,
+            subject: subjectSlug,
+          });
+          quizState.chaptersMeta = {};
+          chapters.forEach((chapter) => {
+            quizState.chaptersMeta[chapter.slug] = chapter.total_questions;
+          });
+
+          populateSelect(quizEls.chapterSelect, chapters, "No chapters");
+          if (!chapters.length) {
+            quizState.totalQuestions = 0;
+            showEmptyState("No chapters available for this subject.");
+            quizEls.statusBar.textContent = "";
+            return;
+          }
+
+          await loadQuestion(1);
+        } catch (error) {
+          showEmptyState("Could not load chapters.");
+          quizEls.statusBar.textContent = "Failed to fetch chapters.";
+        }
+      }
+
+      async function loadQuestion(qno) {
+        const exam = quizEls.examSelect.value;
+        const subject = quizEls.subjectSelect.value;
+        const chapter = quizEls.chapterSelect.value;
+
+        quizState.totalQuestions = quizState.chaptersMeta[chapter] ?? 0;
+        clearFeedbackAnimation();
+
+        if (!exam || !subject || !chapter || quizState.totalQuestions === 0) {
+          showEmptyState("No questions available in this chapter.");
+          quizEls.statusBar.textContent = "";
+          return;
+        }
+
+        const key = getQuestionKey(qno);
+        if (quizState.cache[key]) {
+          quizState.currentQno = qno;
+          renderQuestion(quizState.cache[key]);
+          quizEls.statusBar.textContent = "";
+          return;
+        }
+
+        quizEls.statusBar.textContent = `Loading question ${qno}...`;
+        try {
+          const data = await fetchJson("/quiz", {
+            exam,
+            subject,
+            chapter,
+            qno,
+          });
+          quizState.cache[key] = data;
+          quizState.currentQno = data.qno;
+          renderQuestion(data);
+          quizEls.statusBar.textContent = "";
+        } catch (error) {
+          showEmptyState(`Question ${qno} could not be loaded.`);
+          quizEls.statusBar.textContent = "Failed to fetch question from API.";
+        }
+      }
+
+      function renderQuestion(data) {
+        const [questionHtml, optionsHtmlList, correctIndex, solutionHtml] =
+          data.question || ["", [], 0, "no solution"];
+
+        const key = getQuestionKey(data.qno);
+        const savedSelection = quizState.selections[key];
+        const hasAnswered = savedSelection !== undefined;
+        const total = quizState.totalQuestions || data.total_questions || data.qno;
+
+        quizEls.toggleSolutionBtn.disabled = false;
+        quizEls.jumpInput.disabled = false;
+        quizEls.questionText.innerHTML = questionHtml || "";
+        quizEls.questionIndicator.textContent = `Question ${data.qno} of ${total}`;
+        quizEls.jumpInput.max = String(total);
+        quizEls.jumpInput.placeholder = `1–${total}`;
+        quizEls.jumpInput.value = "";
+        quizEls.prevBtn.disabled = data.qno <= 1;
+        quizEls.nextBtn.disabled = data.qno >= total;
+
+        quizEls.solutionPanel.hidden = true;
+        quizEls.toggleSolutionBtn.setAttribute("aria-expanded", "false");
+        quizEls.toggleSolutionBtn.textContent = "Show Answer & Solution";
+
+        const correctLabel = OPTION_LABELS[correctIndex] || String(correctIndex + 1);
+        const correctOptionHtml = optionsHtmlList[correctIndex] || "";
+        quizEls.correctAnswerText.textContent = `${correctLabel}. `;
+        const answerSpan = document.createElement("span");
+        answerSpan.className = "answer-html";
+        answerSpan.innerHTML = correctOptionHtml;
+        quizEls.correctAnswerText.appendChild(answerSpan);
+
+        if (!solutionHtml || solutionHtml.trim().toLowerCase() === "no solution") {
+          quizEls.solutionText.textContent = "No solution available.";
+        } else {
+          quizEls.solutionText.innerHTML = solutionHtml;
+        }
+
+        const hasImageOptions = optionsHtmlList.some((html) =>
+          /<img\b/i.test(html)
+        );
+        quizEls.optionsList.classList.toggle("has-image-options", hasImageOptions);
+        quizEls.optionsList.innerHTML = "";
+
+        optionsHtmlList.forEach((optionHtml, index) => {
+          const label = OPTION_LABELS[index] || String(index + 1);
+          const item = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option-box";
+          if (/<img\b/i.test(optionHtml)) {
+            btn.classList.add("has-image");
+          }
+          btn.dataset.optionIndex = String(index);
+
+          if (hasAnswered) {
+            btn.disabled = true;
+            btn.classList.add("disabled");
+            if (index === savedSelection) {
+              btn.classList.add(
+                savedSelection === correctIndex ? "correct" : "wrong"
+              );
+            }
+          }
+
+          const prefix = document.createElement("span");
+          prefix.className = "option-prefix";
+          prefix.setAttribute("aria-hidden", "true");
+          prefix.textContent = `${label}.`;
+
+          const content = document.createElement("span");
+          content.className = "option-content";
+          content.innerHTML = optionHtml;
+
+          btn.append(prefix, content);
+          btn.addEventListener("click", () =>
+            handleOptionClick(btn, index, correctIndex)
+          );
+          item.appendChild(btn);
+          quizEls.optionsList.appendChild(item);
+        });
+
+        typesetMath([
+          quizEls.questionText,
+          quizEls.optionsList,
+          quizEls.correctAnswerText,
+          quizEls.solutionText,
+        ]);
+      }
+
+      function handleOptionClick(clickedBtn, selectedIndex, correctIndex) {
+        const key = getQuestionKey(quizState.currentQno);
+        if (quizState.selections[key] !== undefined) return;
+        quizState.selections[key] = selectedIndex;
+
+        const optionButtons = quizEls.optionsList.querySelectorAll(".option-box");
+        optionButtons.forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.add("disabled");
+        });
+
+        const isCorrect = selectedIndex === correctIndex;
+        clickedBtn.classList.add(isCorrect ? "correct" : "wrong");
+        triggerFeedbackAnimation(isCorrect);
+      }
+
+      quizEls.toggleSolutionBtn.addEventListener("click", () => {
+        const willShow = quizEls.solutionPanel.hidden;
+        quizEls.solutionPanel.hidden = !willShow;
+        quizEls.toggleSolutionBtn.setAttribute(
+          "aria-expanded",
+          String(willShow)
+        );
+        quizEls.toggleSolutionBtn.textContent = willShow
+          ? "Hide Answer & Solution"
+          : "Show Answer & Solution";
+
+        if (willShow) {
+          typesetMath([quizEls.correctAnswerText, quizEls.solutionText]);
+        }
+      });
+
+      quizEls.examSelect.addEventListener("change", () => {
+        loadSubjects(quizEls.examSelect.value);
+      });
+
+      quizEls.subjectSelect.addEventListener("change", () => {
+        loadChapters(quizEls.examSelect.value, quizEls.subjectSelect.value);
+      });
+
+      quizEls.chapterSelect.addEventListener("change", () => {
+        loadQuestion(1);
+      });
+
+      quizEls.jumpForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (quizState.totalQuestions <= 0) return;
+
+        const targetQno = Number(quizEls.jumpInput.value);
+        if (
+          Number.isInteger(targetQno) &&
+          targetQno >= 1 &&
+          targetQno <= quizState.totalQuestions
+        ) {
+          loadQuestion(targetQno);
+        } else {
+          quizEls.statusBar.textContent = `Enter a question number between 1 and ${quizState.totalQuestions}.`;
+          quizEls.jumpInput.focus();
+        }
+      });
+
+      quizEls.prevBtn.addEventListener("click", () => {
+        if (quizState.currentQno > 1) {
+          loadQuestion(quizState.currentQno - 1);
+        }
+      });
+
+      quizEls.nextBtn.addEventListener("click", () => {
+        if (quizState.currentQno < quizState.totalQuestions) {
+          loadQuestion(quizState.currentQno + 1);
+        }
+      });
+
+      loadExams();
+    </script>
+  </body>
+</html>
