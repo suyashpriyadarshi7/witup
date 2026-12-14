@@ -3,7 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Witup</title>
+    <title>Witup – Practise JEE Mathematics Questions</title>
+    <meta
+      name="description"
+      content="Practise chapter-wise JEE Main, NEET, and GATE multiple-choice questions in Physics, Chemistry, and Mathematics with instant feedback and detailed solutions on Witup."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="alternate icon" href="assets/logo.svg" />
+    <link rel="canonical" href="https://witup.org/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Witup" />
+    <meta
+      property="og:title"
+      content="Witup – Practise JEE, Mathematics Questions"
+    />
+    <meta
+      property="og:description"
+      content="Chapter-wise JEE Mathematics practice questions with instant answer checking and step-by-step solutions."
+    />
+    <meta property="og:url" content="https://witup.org/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -99,6 +118,7 @@
           >
             <a href="#" class="dropdown-item" aria-current="page">Homepage</a>
             <a href="#about" class="dropdown-item">About Us</a>
+            <a href="privacy.html" class="dropdown-item">Privacy Policy</a>
           </nav>
         </div>
       </div>
@@ -107,10 +127,9 @@
     <main class="main-content">
       <h1 class="hero-cursive">Practise JEE Maths.</h1>
 
-      <section class="quiz-container" aria-labelledby="quizHeading">
-        <h2 id="quizHeading" class="sr-only">Practice Quiz</h2>
-
-        <!-- Exam, Subject, and Chapter Selectors -->
+      <!-- Exam, Subject, and Chapter Selectors -->
+      <section class="filters-card" aria-labelledby="filtersHeading">
+        <h2 id="filtersHeading" class="sr-only">Quiz Filters</h2>
         <form class="filters-bar" id="filtersForm" aria-label="Question filters">
           <div class="filter-group">
             <label for="examSelect">Exam</label>
@@ -133,6 +152,10 @@
             </select>
           </div>
         </form>
+      </section>
+
+      <section class="quiz-container" aria-labelledby="quizHeading">
+        <h2 id="quizHeading" class="sr-only">Practice Quiz</h2>
 
         <!-- Question & 4 Options -->
         <article class="question-section" aria-live="polite">
@@ -232,7 +255,29 @@
           aria-live="polite"
         ></p>
       </section>
+
+      <section id="about" class="about-section" aria-labelledby="aboutHeading">
+        <h2 id="aboutHeading" class="about-heading">About Witup</h2>
+        <p class="about-copy">
+          Witup helps students practise chapter-wise multiple-choice questions
+          for <strong>JEE</strong>, across <strong>Mathematics</strong>,
+          <strong>Physics</strong>, and <strong>Chemistry</strong>.
+          Select an exam, subject, and chapter above to test your concepts with
+          instant answer feedback, jump directly to any question number, and
+          review step-by-step solutions.
+        </p>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>&copy; 2026 Witup</span>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#about">About</a>
+          <a href="privacy.html">Privacy Policy</a>
+        </nav>
+      </div>
+    </footer>
 
     <div id="feedbackOverlay" class="feedback-overlay" aria-hidden="true"></div>
 
@@ -281,15 +326,38 @@
       const API_BASE_URL = IS_LOCAL_ENV
         ? "http://127.0.0.1:8000/qbank"
         : "https://witup.eu.pythonanywhere.com/qbank";
-      const API_ORIGIN = new URL(API_BASE_URL).origin;
+      const STATIC_BASE_URL = IS_LOCAL_ENV ? "" : "https://witup.org";
       const OPTION_LABELS = ["A", "B", "C", "D"];
+      const MAX_API_RETRIES = 3;
+      const API_TIMEOUT_MS = 8000;
+      const RETRY_BASE_DELAY_MS = 800;
+      const STORAGE_POSITION_KEY = "witup_quiz_position";
+      const STORAGE_CHAPTER_QNOS_KEY = "witup_chapter_qnos";
+      const STORAGE_SELECTIONS_KEY = "witup_quiz_selections";
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Ignore storage quota or private-mode restrictions
+        }
+      }
 
       const quizState = {
         chaptersMeta: {},
         totalQuestions: 0,
         currentQno: 1,
         cache: {},
-        selections: {},
+        selections: readStorage(STORAGE_SELECTIONS_KEY, {}),
       };
 
       const quizEls = {
@@ -311,18 +379,56 @@
         feedbackOverlay: document.getElementById("feedbackOverlay"),
       };
 
-      async function fetchJson(path, params = {}) {
+      function delay(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function fetchJson(path, params = {}, maxRetries = MAX_API_RETRIES) {
         const url = new URL(`${API_BASE_URL}${path}`);
         Object.entries(params).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== "") {
             url.searchParams.set(key, String(value));
           }
         });
-        const response = await fetch(url.toString());
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+
+        let lastError;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+          try {
+            const response = await fetch(url.toString(), {
+              signal: controller.signal,
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+              const err = new Error(`HTTP ${response.status}`);
+              err.status = response.status;
+              // Do not retry client errors (e.g., 404 or 429 rate limit)
+              if (response.status >= 400 && response.status < 500) {
+                err.noRetry = true;
+                throw err;
+              }
+              throw err;
+            }
+
+            return await response.json();
+          } catch (error) {
+            clearTimeout(timeoutId);
+            lastError = error;
+
+            if (error?.noRetry || attempt >= maxRetries) {
+              throw error;
+            }
+
+            const retryNum = attempt + 1;
+            quizEls.statusBar.textContent = `Connection issue, retrying (${retryNum}/${maxRetries})...`;
+            await delay(RETRY_BASE_DELAY_MS * retryNum);
+          }
         }
-        return response.json();
+
+        throw lastError;
       }
 
       function populateSelect(selectEl, items, emptyLabel) {
@@ -349,7 +455,9 @@
         container.querySelectorAll("img[src]").forEach((img) => {
           const src = img.getAttribute("src");
           if (src && src.startsWith("/")) {
-            img.src = `${API_ORIGIN}${src}`;
+            img.src = STATIC_BASE_URL
+              ? `${STATIC_BASE_URL}${src}`
+              : src.replace(/^\/+/, "");
           }
         });
       }
@@ -410,7 +518,42 @@
         return `${quizEls.examSelect.value}:${quizEls.subjectSelect.value}:${quizEls.chapterSelect.value}:${qno}`;
       }
 
-      async function loadExams() {
+      function getChapterKey(exam, subject, chapter) {
+        return `${exam}:${subject}:${chapter}`;
+      }
+
+      function getSavedChapterQno(exam, subject, chapter) {
+        const map = readStorage(STORAGE_CHAPTER_QNOS_KEY, {});
+        const saved = Number(map[getChapterKey(exam, subject, chapter)]);
+        return Number.isInteger(saved) && saved >= 1 ? saved : 1;
+      }
+
+      function saveQuizProgress(exam, subject, chapter, qno, totalQuestions) {
+        writeStorage(STORAGE_POSITION_KEY, {
+          exam,
+          subject,
+          chapter,
+          qno,
+          totalQuestions,
+        });
+        const chapterQnos = readStorage(STORAGE_CHAPTER_QNOS_KEY, {});
+        chapterQnos[getChapterKey(exam, subject, chapter)] = qno;
+        writeStorage(STORAGE_CHAPTER_QNOS_KEY, chapterQnos);
+      }
+
+      function selectOptionIfPresent(selectEl, value) {
+        if (!value) return false;
+        const match = Array.from(selectEl.options).find(
+          (opt) => opt.value === value
+        );
+        if (match) {
+          selectEl.value = value;
+          return true;
+        }
+        return false;
+      }
+
+      async function loadExams(preferred = null) {
         quizEls.statusBar.textContent = "Loading exams...";
         try {
           const exams = await fetchJson("/exams");
@@ -420,14 +563,22 @@
             quizEls.statusBar.textContent = "";
             return;
           }
-          await loadSubjects(quizEls.examSelect.value);
+
+          const matchedExam = selectOptionIfPresent(
+            quizEls.examSelect,
+            preferred?.exam
+          );
+          await loadSubjects(
+            quizEls.examSelect.value,
+            matchedExam ? preferred : null
+          );
         } catch (error) {
           showEmptyState("Could not connect to API.");
           quizEls.statusBar.textContent = `Could not reach ${API_BASE_URL}.`;
         }
       }
 
-      async function loadSubjects(examSlug) {
+      async function loadSubjects(examSlug, preferred = null) {
         if (!examSlug) {
           populateSelect(quizEls.subjectSelect, [], "No subjects");
           populateSelect(quizEls.chapterSelect, [], "No chapters");
@@ -445,14 +596,23 @@
             quizEls.statusBar.textContent = "";
             return;
           }
-          await loadChapters(examSlug, quizEls.subjectSelect.value);
+
+          const matchedSubject = selectOptionIfPresent(
+            quizEls.subjectSelect,
+            preferred?.subject
+          );
+          await loadChapters(
+            examSlug,
+            quizEls.subjectSelect.value,
+            matchedSubject ? preferred : null
+          );
         } catch (error) {
           showEmptyState("Could not load subjects.");
           quizEls.statusBar.textContent = "Failed to fetch subjects.";
         }
       }
 
-      async function loadChapters(examSlug, subjectSlug) {
+      async function loadChapters(examSlug, subjectSlug, preferred = null) {
         if (!examSlug || !subjectSlug) {
           populateSelect(quizEls.chapterSelect, [], "No chapters");
           showEmptyState("No chapters available.");
@@ -478,7 +638,57 @@
             return;
           }
 
-          await loadQuestion(1);
+          const matchedChapter = selectOptionIfPresent(
+            quizEls.chapterSelect,
+            preferred?.chapter
+          );
+          const selectedChapter = quizEls.chapterSelect.value;
+          const chapterTotal = quizState.chaptersMeta[selectedChapter] ?? 0;
+          quizState.totalQuestions = chapterTotal;
+
+          if (matchedChapter && preferred?.initialQuizPromise) {
+            await preferred.initialQuizPromise;
+            if (chapterTotal === 0) {
+              showEmptyState("No questions available in this chapter.");
+              quizEls.statusBar.textContent = "";
+              return;
+            }
+            if (preferred.qno > chapterTotal) {
+              await loadQuestion(1);
+            } else {
+              const cached = quizState.cache[getQuestionKey(preferred.qno)];
+              if (cached) {
+                if (
+                  quizEls.questionIndicator.textContent !==
+                  `Question ${preferred.qno} of ${chapterTotal}`
+                ) {
+                  quizEls.questionIndicator.textContent = `Question ${preferred.qno} of ${chapterTotal}`;
+                  quizEls.jumpInput.max = String(chapterTotal);
+                  quizEls.jumpInput.placeholder = `1–${chapterTotal}`;
+                  quizEls.nextBtn.disabled = preferred.qno >= chapterTotal;
+                }
+                saveQuizProgress(
+                  examSlug,
+                  subjectSlug,
+                  selectedChapter,
+                  preferred.qno,
+                  chapterTotal
+                );
+              } else {
+                await loadQuestion(preferred.qno);
+              }
+              quizEls.statusBar.textContent = "";
+            }
+            return;
+          }
+
+          let targetQno = matchedChapter && preferred?.qno
+            ? preferred.qno
+            : getSavedChapterQno(examSlug, subjectSlug, selectedChapter);
+          if (chapterTotal > 0 && targetQno > chapterTotal) {
+            targetQno = 1;
+          }
+          await loadQuestion(targetQno);
         } catch (error) {
           showEmptyState("Could not load chapters.");
           quizEls.statusBar.textContent = "Failed to fetch chapters.";
@@ -503,6 +713,7 @@
         if (quizState.cache[key]) {
           quizState.currentQno = qno;
           renderQuestion(quizState.cache[key]);
+          saveQuizProgress(exam, subject, chapter, qno, quizState.totalQuestions);
           quizEls.statusBar.textContent = "";
           return;
         }
@@ -518,6 +729,13 @@
           quizState.cache[key] = data;
           quizState.currentQno = data.qno;
           renderQuestion(data);
+          saveQuizProgress(
+            exam,
+            subject,
+            chapter,
+            data.qno,
+            quizState.totalQuestions
+          );
           quizEls.statusBar.textContent = "";
         } catch (error) {
           showEmptyState(`Question ${qno} could not be loaded.`);
@@ -623,6 +841,7 @@
         const key = getQuestionKey(quizState.currentQno);
         if (quizState.selections[key] !== undefined) return;
         quizState.selections[key] = selectedIndex;
+        writeStorage(STORAGE_SELECTIONS_KEY, quizState.selections);
 
         const optionButtons = quizEls.optionsList.querySelectorAll(".option-box");
         optionButtons.forEach((btn) => {
@@ -660,7 +879,12 @@
       });
 
       quizEls.chapterSelect.addEventListener("change", () => {
-        loadQuestion(1);
+        const targetQno = getSavedChapterQno(
+          quizEls.examSelect.value,
+          quizEls.subjectSelect.value,
+          quizEls.chapterSelect.value
+        );
+        loadQuestion(targetQno);
       });
 
       quizEls.jumpForm.addEventListener("submit", (event) => {
@@ -692,7 +916,53 @@
         }
       });
 
-      loadExams();
+      async function initQuiz() {
+        const saved = readStorage(STORAGE_POSITION_KEY, null);
+        if (
+          saved &&
+          saved.exam &&
+          saved.subject &&
+          saved.chapter &&
+          Number.isInteger(Number(saved.qno)) &&
+          Number(saved.qno) >= 1
+        ) {
+          const savedQno = Number(saved.qno);
+          const savedTotal = Number(saved.totalQuestions) || savedQno;
+
+          populateSelect(
+            quizEls.examSelect,
+            [{ slug: saved.exam, name: saved.exam }],
+            "No exams"
+          );
+          populateSelect(
+            quizEls.subjectSelect,
+            [{ slug: saved.subject, name: saved.subject }],
+            "No subjects"
+          );
+          populateSelect(
+            quizEls.chapterSelect,
+            [{ slug: saved.chapter, name: saved.chapter }],
+            "No chapters"
+          );
+          quizState.chaptersMeta[saved.chapter] = savedTotal;
+          quizState.totalQuestions = savedTotal;
+
+          // Fire the first /quiz request immediately from localStorage while syncing dropdowns
+          const initialQuizPromise = loadQuestion(savedQno);
+          await loadExams({
+            exam: saved.exam,
+            subject: saved.subject,
+            chapter: saved.chapter,
+            qno: savedQno,
+            initialQuizPromise,
+          });
+          return;
+        }
+
+        await loadExams();
+      }
+
+      initQuiz();
     </script>
   </body>
 </html>
